@@ -1,5 +1,5 @@
 FROM ghcr.io/federicoponzi/horust:0.1.14 as horust
-FROM rclone/rclone:1.76.0 as rclone
+FROM rclone/rclone:1.76.1 as rclone
 
 FROM ghcr.io/navidrome/navidrome:0.65.0 as navidrome
 
