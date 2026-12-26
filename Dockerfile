@@ -26,7 +26,7 @@ RUN sed -i 's/Components: main/Components: main universe/' /etc/apt/sources.list
 COPY --from=navidrome /app/navidrome /opt/navidrome
 
 COPY ./scripts/rclone-mount.sh /opt/rclone-mount.sh
-
+COPY ./scripts/start-navidrome.sh /opt/start-navidrome.sh
 
 
 ENTRYPOINT ["/opt/horust", "--services-path", "/etc/services"]

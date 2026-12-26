@@ -1,4 +1,5 @@
-command = "/opt/navidrome"
+command = "/opt/start-navidrome.sh"
+start-after = ["rclone-b2-media.toml", "rclone-ftp-auto.toml"]
 
 [restart]
 strategy = "never"
