@@ -1,5 +1,5 @@
 command = "/opt/start-navidrome.sh"
-start-after = ["rclone-b2-media.toml", "rclone-ftp-auto.toml"]
+start-after = ["rclone-b2-media-mount", "rclone-ftp-auto-mount"]
 
 [restart]
 strategy = "never"
