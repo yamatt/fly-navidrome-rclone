@@ -9,6 +9,7 @@ on:
       - "Dockerfile"
       - "fly.toml"
       - ".github/workflows/fly-deploy.yml"
+      - ".github/test-services/**"
       - "scripts/**"
       - "services/**"
   workflow_dispatch:
@@ -43,15 +44,45 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Test build Dockerfile
         run: docker build --pull --no-cache --progress=plain --tag test-run .
+      - name: Prepare test mounts
+        run: |
+          mkdir -p "$RUNNER_TEMP/navidrome-media" "$RUNNER_TEMP/navidrome-ftp"
       - name: Test run Dockerfile
         run: |
-          docker run -d --name test-run -p 8080:8080 test-run
-          docker logs test-run
+          docker run -d --name test-run -p 8080:8080 \
+            --volume "$GITHUB_WORKSPACE/.github/test-services/rclone-b2-media.toml:/etc/services/rclone-b2-media.toml:ro" \
+            --volume "$GITHUB_WORKSPACE/.github/test-services/rclone-ftp-auto.toml:/etc/services/rclone-ftp-auto.toml:ro" \
+            --volume "$RUNNER_TEMP/navidrome-media:/mnt/media:ro" \
+            --volume "$RUNNER_TEMP/navidrome-ftp:/mnt/ftp:ro" \
+            test-run
       - name: Check app is running
-        continue-on-error: true # no idea why this fails. It works fine locally
         run: |
-          sleep 5
-          curl -s http://localhost:8080/ | grep -q "Found"
+          for attempt in {1..30}; do
+            if docker logs test-run 2>&1 | grep -Fq "Waiting for library directories /mnt/media/Music and /mnt/ftp/MP3."; then
+              break
+            fi
+            sleep 1
+          done
+          if ! docker logs test-run 2>&1 | grep -Fq "Waiting for library directories /mnt/media/Music and /mnt/ftp/MP3."; then
+            echo "Container did not wait for missing library directories."
+            docker logs test-run
+            exit 1
+          fi
+          if curl --fail --silent --output /dev/null http://localhost:8080/; then
+            echo "Navidrome started before its library directories appeared."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/navidrome-media/Music" "$RUNNER_TEMP/navidrome-ftp/MP3"
+          for attempt in {1..30}; do
+            if curl --fail --silent --output /dev/null http://localhost:8080/; then
+              echo "Navidrome started after its library directories appeared."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Navidrome did not respond within 30 seconds."
+          docker logs test-run
+          exit 1
 
   deploy:
     name: Deploy app

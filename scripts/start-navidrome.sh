@@ -1,16 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
-mounts_ready() {
-    grep -Fq " /mnt/media " /proc/mounts &&
-        grep -Fq " /mnt/ftp " /proc/mounts
+libraries_ready() {
+    [[ -d /mnt/media/Music && -d /mnt/ftp/MP3 ]]
 }
 
 elapsed=0
 
-until mounts_ready; do
+until libraries_ready; do
     if (( elapsed % 30 == 0 )); then
-        echo "Waiting for rclone mounts /mnt/media and /mnt/ftp."
+        echo "Waiting for library directories /mnt/media/Music and /mnt/ftp/MP3."
     fi
 
     sleep 1
